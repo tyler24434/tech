@@ -1,0 +1,585 @@
+{% extends 'core/admin/base_admin.html' %}
+
+{% block title %}Tests Management - {{ config.school_name }}{% endblock %}
+
+{% block page_title %}Tests Management{% endblock %}
+{% block page_description %}Create and manage class tests{% endblock %}
+
+{% block admin_content %}
+<!-- Statistics Cards -->
+<div class="row mb-4">
+    <div class="col-md-4">
+        <div class="card bg-info text-white">
+            <div class="card-body">
+                <div class="d-flex justify-content-between align-items-center">
+                    <div>
+                        <h5 class="card-title mb-1">All Tests</h5>
+                        <h2 class="mb-0">{{ stats.all_count }}</h2>
+                    </div>
+                    <i class="fas fa-clipboard-check fa-3x opacity-50"></i>
+                </div>
+            </div>
+        </div>
+    </div>
+    <div class="col-md-4">
+        <div class="card bg-success text-white">
+            <div class="card-body">
+                <div class="d-flex justify-content-between align-items-center">
+                    <div>
+                        <h5 class="card-title mb-1">Available Tests</h5>
+                        <h2 class="mb-0">{{ stats.available_count }}</h2>
+                    </div>
+                    <i class="fas fa-eye fa-3x opacity-50"></i>
+                </div>
+            </div>
+        </div>
+    </div>
+    <div class="col-md-4">
+        <div class="card bg-warning text-white">
+            <div class="card-body">
+                <div class="d-flex justify-content-between align-items-center">
+                    <div>
+                        <h5 class="card-title mb-1">Completed Tests</h5>
+                        <h2 class="mb-0">{{ stats.completed_count }}</h2>
+                    </div>
+                    <i class="fas fa-check-circle fa-3x opacity-50"></i>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Action Buttons -->
+<div class="row mb-4">
+    <div class="col-12">
+        <div class="card">
+            <div class="card-body">
+                <div class="d-flex gap-2">
+                    <button class="btn btn-info" onclick="manageTests()">
+                        <i class="fas fa-cogs me-2"></i>
+                        Manage Tests
+                    </button>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Test Creation Form -->
+<div class="row mb-4">
+    <div class="col-12">
+        <div class="card">
+            <div class="card-header">
+                <h5 class="mb-0">
+                    <i class="fas fa-plus me-2"></i>
+                    Create New Test
+                </h5>
+            </div>
+            <div class="card-body">
+                <form id="testForm" method="post" enctype="multipart/form-data">
+                    {% csrf_token %}
+                    
+                    <!-- Step 1: Basic Information -->
+                    <div class="step" id="step1">
+                        <h6 class="mb-3">Step 1: Basic Information</h6>
+                        <div class="row">
+                            <div class="col-md-6">
+                                <div class="mb-3">
+                                    <label class="form-label">Test Name *</label>
+                                    <input type="text" class="form-control" name="name" required>
+                                </div>
+                            </div>
+                            <div class="col-md-3">
+                                <div class="mb-3">
+                                    <label class="form-label">Duration (minutes) *</label>
+                                    <input type="number" class="form-control" name="duration_minutes" min="1" required>
+                                </div>
+                            </div>
+                            <div class="col-md-3">
+                                <div class="mb-3">
+                                    <label class="form-label">Year *</label>
+                                    <input type="text" class="form-control" name="year" value="{{ current_year }}" required>
+                                </div>
+                            </div>
+                        </div>
+                        <div class="row">
+                            <div class="col-md-4">
+                                <div class="mb-3">
+                                    <label class="form-label">Term *</label>
+                                    <select class="form-select" name="term" required>
+                                        <option value="">Select Term</option>
+                                        <option value="1st Term">1st Term</option>
+                                        <option value="2nd Term">2nd Term</option>
+                                        <option value="3rd Term">3rd Term</option>
+                                    </select>
+                                </div>
+                            </div>
+                            <div class="col-md-4">
+                                <div class="mb-3">
+                                    <label class="form-label">Class *</label>
+                                    <select class="form-select" name="class_level" id="classSelect" required>
+                                        <option value="">Select Class</option>
+                                        {% for class in classes %}
+                                        <option value="{{ class.id }}">{{ class.name }}</option>
+                                        {% endfor %}
+                                    </select>
+                                </div>
+                            </div>
+                            <div class="col-md-4">
+                                <div class="mb-3">
+                                    <label class="form-label">Subject *</label>
+                                    <select class="form-select" name="subject" id="subjectSelect" required>
+                                        <option value="">Select Subject</option>
+                                    </select>
+                                </div>
+                            </div>
+                        </div>
+                        <div class="d-flex justify-content-end">
+                            <button type="button" class="btn btn-primary" onclick="changeStep(1)">
+                                Next <i class="fas fa-arrow-right ms-1"></i>
+                            </button>
+                        </div>
+                    </div>
+
+                    <!-- Step 2: Test Configuration -->
+                    <div class="step d-none" id="step2">
+                        <h6 class="mb-3">Step 2: Test Configuration</h6>
+                        <div class="row">
+                            <div class="col-md-4">
+                                <div class="mb-3">
+                                    <label class="form-label">Total Questions in Bank *</label>
+                                    <input type="number" class="form-control" name="total_questions_in_bank" min="1" required>
+                                    <small class="form-text text-muted">Total questions you will upload</small>
+                                </div>
+                            </div>
+                            <div class="col-md-4">
+                                <div class="mb-3">
+                                    <label class="form-label">Questions to Display *</label>
+                                    <input type="number" class="form-control" name="total_questions_needed" min="1" required>
+                                    <small class="form-text text-muted">Questions shown to each student</small>
+                                </div>
+                            </div>
+                            <div class="col-md-4">
+                                <div class="mb-3">
+                                    <label class="form-label">Grading Base</label>
+                                    <input type="number" class="form-control" name="grading_base" value="100" min="1" required>
+                                    <small class="form-text text-muted">Total marks for the test</small>
+                                </div>
+                            </div>
+                        </div>
+                        <div class="d-flex justify-content-between">
+                            <button type="button" class="btn btn-secondary" onclick="changeStep(-1)">
+                                <i class="fas fa-arrow-left me-1"></i> Previous
+                            </button>
+                            <button type="button" class="btn btn-primary" onclick="changeStep(1)">
+                                Next <i class="fas fa-arrow-right ms-1"></i>
+                            </button>
+                        </div>
+                    </div>
+
+                    <!-- Step 3: Upload Files -->
+                    <div class="step d-none" id="step3">
+                        <h6 class="mb-3">Step 3: Upload Test Files</h6>
+                        <div class="row">
+                            <div class="col-md-6">
+                                <div class="mb-3">
+                                    <label class="form-label">Questions File *</label>
+                                    <input type="file" class="form-control" name="questions_file" accept=".txt,.docx,.pdf" required>
+                                    <small class="form-text text-muted">Upload questions file (.txt, .docx, .pdf)</small>
+                                </div>
+                            </div>
+                            <div class="col-md-6">
+                                <div class="mb-3">
+                                    <label class="form-label">Answers File *</label>
+                                    <input type="file" class="form-control" name="answers_file" accept=".txt,.docx,.pdf" required>
+                                    <small class="form-text text-muted">Upload answers file (.txt, .docx, .pdf)</small>
+                                </div>
+                            </div>
+                        </div>
+                        <div class="d-flex justify-content-between">
+                            <button type="button" class="btn btn-secondary" onclick="changeStep(-1)">
+                                <i class="fas fa-arrow-left me-1"></i> Previous
+                            </button>
+                            <button type="button" class="btn btn-primary" onclick="validateFiles()">
+                                Validate Files <i class="fas fa-check ms-1"></i>
+                            </button>
+                        </div>
+                    </div>
+
+                    <!-- Step 4: Validation & Submit -->
+                    <div class="step d-none" id="step4">
+                        <h6 class="mb-3">Step 4: Validation & Submit</h6>
+                        <div id="validationResults">
+                            <!-- Validation results will be displayed here -->
+                        </div>
+                        <div class="d-flex justify-content-between">
+                            <button type="button" class="btn btn-secondary" onclick="changeStep(-1)">
+                                <i class="fas fa-arrow-left me-1"></i> Previous
+                            </button>
+                            <div>
+                                <button type="button" class="btn btn-info me-2" onclick="previewTest()" id="previewBtn" disabled>
+                                    <i class="fas fa-eye me-1"></i> Preview Test
+                                </button>
+                                <button type="submit" class="btn btn-success" id="submitBtn" disabled>
+                                    <i class="fas fa-save me-1"></i> Create Test
+                                </button>
+                            </div>
+                        </div>
+                    </div>
+                </form>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Tests List -->
+<div class="row">
+    <div class="col-12">
+        <div class="card">
+            <div class="card-header">
+                <h5 class="mb-0">
+                    <i class="fas fa-list me-2"></i>
+                    Tests List
+                </h5>
+            </div>
+            <div class="card-body p-0">
+                <div class="table-responsive">
+                    <table class="table table-hover mb-0">
+                        <thead class="table-light">
+                            <tr>
+                                <th>Test Name</th>
+                                <th>Subject</th>
+                                <th>Class</th>
+                                <th>Term</th>
+                                <th>Duration</th>
+                                <th>Questions</th>
+                                <th>Status</th>
+                                <th>Actions</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            {% for test in tests %}
+                            <tr>
+                                <td>
+                                    <div>
+                                        <h6 class="mb-0">{{ test.name }}</h6>
+                                        <small class="text-muted">{{ test.year }}</small>
+                                    </div>
+                                </td>
+                                <td>{{ test.subject.name }}</td>
+                                <td><span class="badge bg-info">{{ test.class_level.name }}</span></td>
+                                <td><span class="badge bg-primary">{{ test.term }}</span></td>
+                                <td>{{ test.duration_minutes }} min</td>
+                                <td>{{ test.total_questions_needed }}/{{ test.total_questions_in_bank }}</td>
+                                <td>
+                                    <div class="d-flex flex-column gap-1">
+                                        {% if test.is_available %}
+                                        <span class="badge bg-success">Available</span>
+                                        {% else %}
+                                        <span class="badge bg-secondary">Hidden</span>
+                                        {% endif %}
+                                    </div>
+                                </td>
+                                <td>
+                                    <div class="btn-group btn-group-sm">
+                                        <button class="btn btn-outline-primary" onclick="previewTest({{ test.id }})" title="Preview">
+                                            <i class="fas fa-eye"></i>
+                                        </button>
+                                        <button class="btn btn-outline-warning" onclick="editTest({{ test.id }})" title="Edit">
+                                            <i class="fas fa-edit"></i>
+                                        </button>
+                                        <button class="btn btn-outline-success" onclick="toggleTestAvailability({{ test.id }})" title="{% if test.is_available %}Hide Test{% else %}Make Available{% endif %}">
+                                            <i class="fas fa-{% if test.is_available %}eye-slash{% else %}eye{% endif %}"></i>
+                                        </button>
+                                        <button class="btn btn-outline-danger" onclick="deleteTest({{ test.id }})" title="Delete">
+                                            <i class="fas fa-trash"></i>
+                                        </button>
+                                    </div>
+                                </td>
+                            </tr>
+                            {% empty %}
+                            <tr>
+                                <td colspan="8" class="text-center py-4">
+                                    <i class="fas fa-clipboard-check fa-3x text-muted mb-3"></i>
+                                    <p class="text-muted mb-0">No tests found</p>
+                                </td>
+                            </tr>
+                            {% endfor %}
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+let currentStep = 1;
+const totalSteps = 4;
+
+function changeStep(direction) {
+    if (direction === 1 && currentStep < totalSteps) {
+        // Validate current step before proceeding
+        if (validateCurrentStep()) {
+            document.getElementById(`step${currentStep}`).classList.add('d-none');
+            currentStep++;
+            document.getElementById(`step${currentStep}`).classList.remove('d-none');
+        }
+    } else if (direction === -1 && currentStep > 1) {
+        document.getElementById(`step${currentStep}`).classList.add('d-none');
+        currentStep--;
+        document.getElementById(`step${currentStep}`).classList.remove('d-none');
+    }
+}
+
+function validateCurrentStep() {
+    const currentStepElement = document.getElementById(`step${currentStep}`);
+    const requiredFields = currentStepElement.querySelectorAll('[required]');
+    
+    for (let field of requiredFields) {
+        if (!field.value.trim()) {
+            field.focus();
+            showAlert(`Please fill in all required fields in Step ${currentStep}`, 'warning');
+            return false;
+        }
+    }
+    
+    // Additional validation for step 2
+    if (currentStep === 2) {
+        const totalQuestions = parseInt(document.querySelector('[name="total_questions_in_bank"]').value);
+        const questionsNeeded = parseInt(document.querySelector('[name="total_questions_needed"]').value);
+        
+        if (questionsNeeded > totalQuestions) {
+            showAlert('Questions to display cannot be more than total questions in bank', 'warning');
+            return false;
+        }
+    }
+    
+    return true;
+}
+
+function validateFiles() {
+    const questionsFile = document.querySelector('[name="questions_file"]').files[0];
+    const answersFile = document.querySelector('[name="answers_file"]').files[0];
+    
+    if (!questionsFile || !answersFile) {
+        showAlert('Please select both questions and answers files', 'warning');
+        return;
+    }
+    
+    // Show loading state
+    document.getElementById('validationResults').innerHTML = `
+        <div class="text-center">
+            <div class="spinner-border text-primary" role="status">
+                <span class="visually-hidden">Validating...</span>
+            </div>
+            <p class="mt-2">Validating files...</p>
+        </div>
+    `;
+    
+    // Create FormData for validation
+    const formData = new FormData();
+    formData.append('questions_file', questionsFile);
+    formData.append('answers_file', answersFile);
+    formData.append('total_questions_in_bank', document.querySelector('[name="total_questions_in_bank"]').value);
+    formData.append('total_questions_needed', document.querySelector('[name="total_questions_needed"]').value);
+    
+    fetch('{% url "core:validate_test_files" %}', {
+        method: 'POST',
+        headers: {
+            'X-CSRFToken': document.querySelector('[name=csrfmiddlewaretoken]').value,
+        },
+        body: formData
+    })
+    .then(response => response.json())
+    .then(data => {
+        if (data.success) {
+            let successHtml = `
+                <div class="alert alert-success">
+                    <i class="fas fa-check-circle me-2"></i>
+                    <strong>Validation Successful!</strong>
+                    <ul class="mt-2 mb-0">
+                        <li>Total questions uploaded: ${data.questions_count}</li>
+                        <li>Total answers uploaded: ${data.answers_count}</li>
+                        <li>Questions needed: ${data.questions_needed}</li>
+                    </ul>
+                </div>
+                <div class="mt-3">
+                    <button type="button" class="btn btn-outline-primary" onclick="previewQuestions()">
+                        <i class="fas fa-eye me-1"></i>
+                        Preview Questions
+                    </button>
+                </div>
+            `;
+            document.getElementById('validationResults').innerHTML = successHtml;
+            document.getElementById('previewBtn').disabled = false;
+            document.getElementById('submitBtn').disabled = false;
+            changeStep(1);
+        } else {
+            let errorHtml = `
+                <div class="alert alert-danger">
+                    <i class="fas fa-exclamation-triangle me-2"></i>
+                    <strong>Validation Failed!</strong>
+                    <p class="mt-2">${data.message}</p>
+                </div>
+            `;
+            document.getElementById('validationResults').innerHTML = errorHtml;
+        }
+    })
+    .catch(error => {
+        console.error('Error:', error);
+        document.getElementById('validationResults').innerHTML = `
+            <div class="alert alert-danger">
+                <i class="fas fa-exclamation-triangle me-2"></i>
+                <strong>Validation Error!</strong>
+                <p class="mt-2">An error occurred while validating files.</p>
+            </div>
+        `;
+    });
+}
+
+function previewQuestions() {
+    // Open preview in new tab
+    window.open('about:blank', '_blank');
+}
+
+function previewTest(testId) {
+    if (testId) {
+        window.open(`{% url 'core:preview_test' 0 %}`.replace('0', testId), '_blank');
+    } else {
+        // Preview current test being created
+        window.open('about:blank', '_blank');
+    }
+}
+
+function editTest(testId) {
+    window.location.href = `{% url 'core:edit_test' 0 %}`.replace('0', testId);
+}
+
+function deleteTest(testId) {
+    if (confirm('Are you sure you want to delete this test? This action cannot be undone.')) {
+        fetch(`{% url 'core:delete_test' 0 %}`.replace('0', testId), {
+            method: 'POST',
+            headers: {
+                'X-CSRFToken': csrftoken,
+                'Content-Type': 'application/json',
+            }
+        })
+        .then(response => response.json())
+        .then(data => {
+            if (data.success) {
+                location.reload();
+            } else {
+                showAlert('Error: ' + data.message, 'danger');
+            }
+        })
+        .catch(error => {
+            console.error('Error:', error);
+            showAlert('Error deleting test', 'danger');
+        });
+    }
+}
+
+function toggleTestAvailability(testId) {
+    fetch(`{% url 'core:toggle_test_availability' 0 %}`.replace('0', testId), {
+        method: 'POST',
+        headers: {
+            'X-CSRFToken': csrftoken,
+            'Content-Type': 'application/json',
+        }
+    })
+    .then(response => response.json())
+    .then(data => {
+        if (data.success) {
+            location.reload();
+        } else {
+            showAlert('Error: ' + data.message, 'danger');
+        }
+    })
+    .catch(error => {
+        console.error('Error:', error);
+        showAlert('Error toggling test availability', 'danger');
+    });
+}
+
+function manageTests() {
+    window.location.href = '{% url "core:manage_tests" %}';
+}
+
+// Class and Subject filtering
+document.getElementById('classSelect').addEventListener('change', function() {
+    const classId = this.value;
+    const subjectSelect = document.getElementById('subjectSelect');
+    
+    // Clear subjects
+    subjectSelect.innerHTML = '<option value="">Select Subject</option>';
+    
+    if (classId) {
+        fetch(`{% url 'core:get_class_subjects' 0 %}`.replace('0', classId))
+        .then(response => response.json())
+        .then(data => {
+            data.subjects.forEach(subject => {
+                const option = document.createElement('option');
+                option.value = subject.id;
+                option.textContent = subject.name;
+                subjectSelect.appendChild(option);
+            });
+        });
+    }
+});
+
+// Form submission
+document.getElementById('testForm').addEventListener('submit', function(e) {
+    e.preventDefault();
+    
+    const formData = new FormData(this);
+    
+    fetch('{% url "core:add_test" %}', {
+        method: 'POST',
+        body: formData,
+        headers: {
+            'X-CSRFToken': document.querySelector('[name=csrfmiddlewaretoken]').value,
+        }
+    })
+    .then(response => response.json())
+    .then(data => {
+        if (data.success) {
+            showAlert('Test created successfully!', 'success');
+            setTimeout(() => {
+                location.reload();
+            }, 1500);
+        } else {
+            showAlert('Error: ' + data.message, 'danger');
+        }
+    })
+    .catch(error => {
+        console.error('Error:', error);
+        showAlert('Error creating test', 'danger');
+    });
+});
+
+// Get CSRF token
+const csrftoken = document.querySelector('[name=csrfmiddlewaretoken]').value;
+
+function showAlert(message, type) {
+    // Create alert element
+    const alertDiv = document.createElement('div');
+    alertDiv.className = `alert alert-${type} alert-dismissible fade show`;
+    alertDiv.innerHTML = `
+        ${message}
+        <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
+    `;
+    
+    // Insert at top of page
+    const container = document.querySelector('.container-fluid');
+    container.insertBefore(alertDiv, container.firstChild);
+    
+    // Auto dismiss after 5 seconds
+    setTimeout(() => {
+        alertDiv.remove();
+    }, 5000);
+}
+</script>
+{% endblock %}

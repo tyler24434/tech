@@ -1,0 +1,470 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>{{ test.name }} - Test Preview - {{ config.school_name }}</title>
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.1.3/dist/css/bootstrap.min.css" rel="stylesheet">
+    <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css" rel="stylesheet">
+    <style>
+        body {
+            background-color: #f8f9fa;
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+        }
+        
+        .test-header {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+            padding: 20px 0;
+            margin-bottom: 0;
+        }
+        
+        .test-info {
+            background: white;
+            border-radius: 10px;
+            box-shadow: 0 2px 10px rgba(0,0,0,0.1);
+            margin-bottom: 20px;
+        }
+        
+        .question-container {
+            background: white;
+            border-radius: 10px;
+            box-shadow: 0 2px 10px rgba(0,0,0,0.1);
+            min-height: 500px;
+        }
+        
+        .question-number {
+            background: #667eea;
+            color: white;
+            width: 40px;
+            height: 40px;
+            border-radius: 50%;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-weight: bold;
+            margin-right: 15px;
+        }
+        
+        .option-item {
+            background: #f8f9fa;
+            border: 2px solid #e9ecef;
+            border-radius: 8px;
+            padding: 15px;
+            margin-bottom: 10px;
+            cursor: pointer;
+            transition: all 0.3s ease;
+        }
+        
+        .option-item:hover {
+            border-color: #667eea;
+            background: #f0f4ff;
+        }
+        
+        .option-item.selected {
+            border-color: #28a745;
+            background: #d4edda;
+        }
+        
+        .option-item.correct {
+            border-color: #28a745;
+            background: #d4edda;
+        }
+        
+        .option-item.correct::after {
+            content: '✓';
+            color: #28a745;
+            font-weight: bold;
+            float: right;
+            font-size: 18px;
+        }
+        
+        .timer-display {
+            background: #dc3545;
+            color: white;
+            padding: 10px 20px;
+            border-radius: 25px;
+            font-weight: bold;
+            font-size: 18px;
+        }
+        
+        .navigation-panel {
+            background: white;
+            border-radius: 10px;
+            box-shadow: 0 2px 10px rgba(0,0,0,0.1);
+            padding: 20px;
+        }
+        
+        .question-nav-btn {
+            width: 40px;
+            height: 40px;
+            border-radius: 8px;
+            border: 2px solid #e9ecef;
+            background: white;
+            margin: 2px;
+            font-weight: bold;
+            cursor: pointer;
+            transition: all 0.3s ease;
+        }
+        
+        .question-nav-btn:hover {
+            border-color: #667eea;
+            background: #f0f4ff;
+        }
+        
+        .question-nav-btn.current {
+            background: #667eea;
+            color: white;
+            border-color: #667eea;
+        }
+        
+        .question-nav-btn.answered {
+            background: #28a745;
+            color: white;
+            border-color: #28a745;
+        }
+        
+        .student-info {
+            background: rgba(255,255,255,0.1);
+            border-radius: 10px;
+            padding: 15px;
+            margin-bottom: 20px;
+        }
+        
+        .back-btn {
+            position: fixed;
+            top: 20px;
+            right: 20px;
+            z-index: 1000;
+        }
+    </style>
+</head>
+<body>
+    <!-- Back Button -->
+    <a href="{% url 'core:tests_list' %}" class="btn btn-secondary back-btn">
+        <i class="fas fa-arrow-left me-2"></i>
+        Back to Tests
+    </a>
+
+    <!-- Test Header -->
+    <div class="test-header">
+        <div class="container">
+            <div class="row align-items-center">
+                <div class="col-md-8">
+                    <h2 class="mb-0">{{ test.name }}</h2>
+                    <p class="mb-0">{{ test.subject.name }} - {{ test.class_level.name }}</p>
+                </div>
+                <div class="col-md-4 text-end">
+                    <div class="timer-display">
+                        <i class="fas fa-clock me-2"></i>
+                        <span id="timer">{{ test.duration_minutes }}:00</span>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <div class="container mt-4">
+        <!-- Student Info (Mock Data) -->
+        <div class="test-info">
+            <div class="student-info">
+                <div class="row">
+                    <div class="col-md-6">
+                        <strong>Student:</strong> PREVIEW MODE - John Doe<br>
+                        <strong>Student ID:</strong> 1234567890
+                    </div>
+                    <div class="col-md-6 text-end">
+                        <strong>Test Year:</strong> {{ test.year }}<br>
+                        <strong>Term:</strong> {{ test.term }}
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <div class="row">
+            <!-- Question Area -->
+            <div class="col-lg-8">
+                <div class="question-container p-4">
+                    <div class="d-flex align-items-center mb-4">
+                        <div class="question-number" id="questionNumber">1</div>
+                        <div>
+                            <h5 class="mb-0">Question <span id="currentQuestionNum">1</span> of {{ test.total_questions_needed }}</h5>
+                            <small class="text-muted">{{ test.subject.name }}</small>
+                        </div>
+                    </div>
+                    
+                    <div class="question-text mb-4" id="questionText">
+                        <p>This is a preview of how the test interface will look to students. Questions will be loaded from your uploaded files.</p>
+                        <p><strong>Sample Question:</strong> What is the capital of Nigeria?</p>
+                    </div>
+                    
+                    <div class="options" id="optionsContainer">
+                        <div class="option-item correct" onclick="selectOption(this, 'A')">
+                            <strong>A.</strong> Abuja ✓
+                        </div>
+                        <div class="option-item" onclick="selectOption(this, 'B')">
+                            <strong>B.</strong> Lagos
+                        </div>
+                        <div class="option-item" onclick="selectOption(this, 'C')">
+                            <strong>C.</strong> Kano
+                        </div>
+                        <div class="option-item" onclick="selectOption(this, 'D')">
+                            <strong>D.</strong> Port Harcourt
+                        </div>
+                    </div>
+                    
+                    <div class="d-flex justify-content-between mt-4">
+                        <button class="btn btn-outline-secondary" onclick="previousQuestion()" id="prevBtn">
+                            <i class="fas fa-arrow-left me-2"></i>
+                            Previous
+                        </button>
+                        <button class="btn btn-primary" onclick="nextQuestion()" id="nextBtn">
+                            Next
+                            <i class="fas fa-arrow-right ms-2"></i>
+                        </button>
+                    </div>
+                </div>
+            </div>
+            
+            <!-- Navigation Panel -->
+            <div class="col-lg-4">
+                <div class="navigation-panel">
+                    <h6 class="mb-3">
+                        <i class="fas fa-th me-2"></i>
+                        Question Navigation
+                    </h6>
+                    
+                    <div class="question-grid mb-4" id="questionGrid">
+                        <!-- Question navigation buttons will be generated here -->
+                    </div>
+                    
+                    <div class="test-stats">
+                        <div class="row text-center">
+                            <div class="col-4">
+                                <div class="stat-item">
+                                    <div class="stat-number text-primary" id="answeredCount">0</div>
+                                    <div class="stat-label">Answered</div>
+                                </div>
+                            </div>
+                            <div class="col-4">
+                                <div class="stat-item">
+                                    <div class="stat-number text-warning" id="remainingCount">{{ test.total_questions_needed }}</div>
+                                    <div class="stat-label">Remaining</div>
+                                </div>
+                            </div>
+                            <div class="col-4">
+                                <div class="stat-item">
+                                    <div class="stat-number text-info">{{ test.total_questions_needed }}</div>
+                                    <div class="stat-label">Total</div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                    
+                    <div class="mt-4">
+                        <button class="btn btn-success w-100" onclick="showSubmitConfirm()" style="opacity: 0.7;">
+                            <i class="fas fa-paper-plane me-2"></i>
+                            Submit Test (Preview Mode)
+                        </button>
+                        <small class="text-muted d-block mt-2 text-center">
+                            This button will be fully visible in actual test
+                        </small>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.1.3/dist/js/bootstrap.bundle.min.js"></script>
+    <script>
+        let currentQuestion = 1;
+        const totalQuestions = {{ test.total_questions_needed }};
+        let answeredQuestions = new Set();
+        let timeRemaining = {{ test.duration_minutes }} * 60; // Convert to seconds
+        
+        // Sample questions for preview
+        const sampleQuestions = [
+            {
+                text: "What is the capital of Nigeria?",
+                options: ["Abuja", "Lagos", "Kano", "Port Harcourt"],
+                correct: 0
+            },
+            {
+                text: "Which planet is known as the Red Planet?",
+                options: ["Venus", "Mars", "Jupiter", "Saturn"],
+                correct: 1
+            },
+            {
+                text: "What is 2 + 2?",
+                options: ["3", "4", "5", "6"],
+                correct: 1
+            }
+        ];
+        
+        function initializeTest() {
+            generateQuestionGrid();
+            updateQuestionDisplay();
+            startTimer();
+        }
+        
+        function generateQuestionGrid() {
+            const grid = document.getElementById('questionGrid');
+            grid.innerHTML = '';
+            
+            for (let i = 1; i <= totalQuestions; i++) {
+                const btn = document.createElement('button');
+                btn.className = 'question-nav-btn';
+                btn.textContent = i;
+                btn.onclick = () => goToQuestion(i);
+                
+                if (i === currentQuestion) {
+                    btn.classList.add('current');
+                }
+                
+                grid.appendChild(btn);
+            }
+        }
+        
+        function updateQuestionDisplay() {
+            const questionIndex = (currentQuestion - 1) % sampleQuestions.length;
+            const question = sampleQuestions[questionIndex];
+            
+            document.getElementById('questionNumber').textContent = currentQuestion;
+            document.getElementById('currentQuestionNum').textContent = currentQuestion;
+            document.getElementById('questionText').innerHTML = `
+                <p><strong>Sample Question ${currentQuestion}:</strong> ${question.text}</p>
+                <small class="text-muted">This is preview data. Actual questions will be loaded from your uploaded files.</small>
+            `;
+            
+            const optionsContainer = document.getElementById('optionsContainer');
+            optionsContainer.innerHTML = '';
+            
+            question.options.forEach((option, index) => {
+                const optionDiv = document.createElement('div');
+                optionDiv.className = 'option-item';
+                if (index === question.correct) {
+                    optionDiv.classList.add('correct');
+                }
+                optionDiv.innerHTML = `<strong>${String.fromCharCode(65 + index)}.</strong> ${option}`;
+                optionDiv.onclick = () => selectOption(optionDiv, String.fromCharCode(65 + index));
+                optionsContainer.appendChild(optionDiv);
+            });
+            
+            // Update navigation buttons
+            document.getElementById('prevBtn').disabled = currentQuestion === 1;
+            document.getElementById('nextBtn').textContent = currentQuestion === totalQuestions ? 'Finish' : 'Next';
+            
+            updateQuestionGrid();
+        }
+        
+        function selectOption(element, option) {
+            // Remove previous selection
+            document.querySelectorAll('.option-item').forEach(opt => {
+                opt.classList.remove('selected');
+            });
+            
+            // Add selection to clicked option
+            element.classList.add('selected');
+            
+            // Mark question as answered
+            answeredQuestions.add(currentQuestion);
+            updateStats();
+            updateQuestionGrid();
+        }
+        
+        function nextQuestion() {
+            if (currentQuestion < totalQuestions) {
+                currentQuestion++;
+                updateQuestionDisplay();
+            }
+        }
+        
+        function previousQuestion() {
+            if (currentQuestion > 1) {
+                currentQuestion--;
+                updateQuestionDisplay();
+            }
+        }
+        
+        function goToQuestion(questionNum) {
+            currentQuestion = questionNum;
+            updateQuestionDisplay();
+        }
+        
+        function updateQuestionGrid() {
+            const buttons = document.querySelectorAll('.question-nav-btn');
+            buttons.forEach((btn, index) => {
+                const questionNum = index + 1;
+                btn.className = 'question-nav-btn';
+                
+                if (questionNum === currentQuestion) {
+                    btn.classList.add('current');
+                } else if (answeredQuestions.has(questionNum)) {
+                    btn.classList.add('answered');
+                }
+            });
+        }
+        
+        function updateStats() {
+            document.getElementById('answeredCount').textContent = answeredQuestions.size;
+            document.getElementById('remainingCount').textContent = totalQuestions - answeredQuestions.size;
+        }
+        
+        function startTimer() {
+            const timerElement = document.getElementById('timer');
+            
+            const updateTimer = () => {
+                const minutes = Math.floor(timeRemaining / 60);
+                const seconds = timeRemaining % 60;
+                timerElement.textContent = `${minutes.toString().padStart(2, '0')}:${seconds.toString().padStart(2, '0')}`;
+                
+                if (timeRemaining <= 300) { // Last 5 minutes
+                    timerElement.style.background = '#dc3545';
+                    timerElement.style.animation = 'pulse 1s infinite';
+                }
+                
+                if (timeRemaining > 0) {
+                    timeRemaining--;
+                    setTimeout(updateTimer, 1000);
+                } else {
+                    showSubmitConfirm();
+                }
+            };
+            
+            updateTimer();
+        }
+        
+        function showSubmitConfirm() {
+            alert('This is preview mode. In actual test, students would see a confirmation dialog before submitting.');
+        }
+        
+        // Keyboard navigation
+        document.addEventListener('keydown', function(e) {
+            if (e.key === 'ArrowLeft' && currentQuestion > 1) {
+                previousQuestion();
+            } else if (e.key === 'ArrowRight' && currentQuestion < totalQuestions) {
+                nextQuestion();
+            } else if (e.key >= '1' && e.key <= '4') {
+                const options = document.querySelectorAll('.option-item');
+                if (options[parseInt(e.key) - 1]) {
+                    selectOption(options[parseInt(e.key) - 1], String.fromCharCode(64 + parseInt(e.key)));
+                }
+            }
+        });
+        
+        // Initialize test on page load
+        document.addEventListener('DOMContentLoaded', initializeTest);
+        
+        // Add pulse animation for timer
+        const style = document.createElement('style');
+        style.textContent = `
+            @keyframes pulse {
+                0% { transform: scale(1); }
+                50% { transform: scale(1.05); }
+                100% { transform: scale(1); }
+            }
+        `;
+        document.head.appendChild(style);
+    </script>
+</body>
+</html>

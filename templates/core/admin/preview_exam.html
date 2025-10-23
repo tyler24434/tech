@@ -1,0 +1,278 @@
+{% extends 'base.html' %}
+
+{% block title %}Preview Exam - {{ exam.name }}{% endblock %}
+
+{% block content %}
+<div class="container-fluid p-0">
+    <!-- Preview Notice -->
+    <div class="bg-warning text-dark p-2 text-center">
+        <strong><i class="fas fa-eye me-2"></i>EXAM PREVIEW MODE</strong> - This is how students will see the exam interface
+        <a href="{% url 'core:exams_list' %}" class="btn btn-sm btn-dark ms-3">
+            <i class="fas fa-arrow-left me-1"></i>Back to Exams
+        </a>
+    </div>
+
+    <!-- Header Bar -->
+    <div class="bg-primary text-white p-3 sticky-top" style="z-index: 1000;">
+        <div class="row align-items-center">
+            <div class="col-md-4">
+                <h6 class="mb-0">
+                    <i class="fas fa-user me-2"></i>
+                    {{ attempt.student.name }}
+                </h6>
+                <small>ID: {{ attempt.student.student_id }}</small>
+            </div>
+            <div class="col-md-4 text-center">
+                <h5 class="mb-0">{{ exam.name }}</h5>
+                <small>Question {{ current_question_num }} of {{ total_questions }}</small>
+            </div>
+            <div class="col-md-4 text-end">
+                <div class="d-flex align-items-center justify-content-end">
+                    <div class="me-3">
+                        <i class="fas fa-clock me-2"></i>
+                        <span id="timer" class="fw-bold fs-5">{{ exam.duration_minutes }}:00</span>
+                    </div>
+                    <button class="btn btn-outline-light btn-sm" onclick="showSubmitModal()">
+                        <i class="fas fa-paper-plane me-1"></i>
+                        Submit
+                    </button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Main Content -->
+    <div class="row g-0" style="height: calc(100vh - 120px);">
+        <!-- Question Panel -->
+        <div class="col-md-8 p-4 bg-light">
+            <div class="card h-100">
+                <div class="card-body d-flex flex-column">
+                    <!-- Question -->
+                    <div class="mb-4">
+                        <h6 class="text-primary mb-3">
+                            Question {{ current_question_num }}
+                            {% if is_preview and correct_answer %}
+                                <span class="badge bg-success ms-2">Correct Answer: {{ correct_answer }}</span>
+                            {% endif %}
+                        </h6>
+                        <p class="fs-5 mb-4">{{ current_question.question_text }}</p>
+                    </div>
+
+                    <!-- Options -->
+                    <div class="flex-grow-1">
+                        <div class="row">
+                            <div class="col-12">
+                                <div class="mb-3">
+                                    <div class="form-check p-3 border rounded option-card" onclick="selectOption('A')">
+                                        <input class="form-check-input" type="radio" name="answer" id="optionA" value="A">
+                                        <label class="form-check-label w-100" for="optionA">
+                                            <strong>A.</strong> {{ current_question.option_a }}
+                                            {% if is_preview and correct_answer == 'A' %}
+                                                <i class="fas fa-check-circle text-success float-end"></i>
+                                            {% endif %}
+                                        </label>
+                                    </div>
+                                </div>
+                                <div class="mb-3">
+                                    <div class="form-check p-3 border rounded option-card" onclick="selectOption('B')">
+                                        <input class="form-check-input" type="radio" name="answer" id="optionB" value="B">
+                                        <label class="form-check-label w-100" for="optionB">
+                                            <strong>B.</strong> {{ current_question.option_b }}
+                                            {% if is_preview and correct_answer == 'B' %}
+                                                <i class="fas fa-check-circle text-success float-end"></i>
+                                            {% endif %}
+                                        </label>
+                                    </div>
+                                </div>
+                                <div class="mb-3">
+                                    <div class="form-check p-3 border rounded option-card" onclick="selectOption('C')">
+                                        <input class="form-check-input" type="radio" name="answer" id="optionC" value="C">
+                                        <label class="form-check-label w-100" for="optionC">
+                                            <strong>C.</strong> {{ current_question.option_c }}
+                                            {% if is_preview and correct_answer == 'C' %}
+                                                <i class="fas fa-check-circle text-success float-end"></i>
+                                            {% endif %}
+                                        </label>
+                                    </div>
+                                </div>
+                                <div class="mb-3">
+                                    <div class="form-check p-3 border rounded option-card" onclick="selectOption('D')">
+                                        <input class="form-check-input" type="radio" name="answer" id="optionD" value="D">
+                                        <label class="form-check-label w-100" for="optionD">
+                                            <strong>D.</strong> {{ current_question.option_d }}
+                                            {% if is_preview and correct_answer == 'D' %}
+                                                <i class="fas fa-check-circle text-success float-end"></i>
+                                            {% endif %}
+                                        </label>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Navigation -->
+                    <div class="mt-auto pt-3 border-top">
+                        <div class="d-flex justify-content-between">
+                            <button class="btn btn-outline-secondary" onclick="previousQuestion()" 
+                                    {% if current_question_num <= 1 %}disabled{% endif %}>
+                                <i class="fas fa-chevron-left me-1"></i>
+                                Previous
+                            </button>
+                            <button class="btn btn-primary" onclick="nextQuestion()"
+                                    {% if current_question_num >= total_questions %}disabled{% endif %}>
+                                Next
+                                <i class="fas fa-chevron-right ms-1"></i>
+                            </button>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Question Navigator -->
+        <div class="col-md-4 bg-white border-start">
+            <div class="p-3 border-bottom">
+                <h6 class="mb-0">
+                    <i class="fas fa-list me-2"></i>
+                    Question Navigator
+                </h6>
+            </div>
+            <div class="p-3" style="height: calc(100vh - 200px); overflow-y: auto;">
+                <div class="row g-2">
+                    {% for q_num in questions_list %}
+                    <div class="col-3">
+                        <button class="btn btn-sm w-100 question-nav-btn 
+                                       {% if q_num == current_question_num %}btn-primary{% else %}btn-outline-secondary{% endif %}"
+                                onclick="goToQuestion({{ q_num }})">
+                            {{ q_num }}
+                        </button>
+                    </div>
+                    {% endfor %}
+                </div>
+                
+                <div class="mt-4">
+                    <div class="alert alert-info">
+                        <small>
+                            <strong>Legend:</strong><br>
+                            <span class="badge bg-primary me-2">Current</span> Current Question<br>
+                            <span class="badge bg-success me-2">✓</span> Answered<br>
+                            <span class="badge bg-secondary me-2">-</span> Not Answered
+                        </small>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Submit Modal -->
+<div class="modal fade" id="submitModal" tabindex="-1">
+    <div class="modal-dialog">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h5 class="modal-title">Submit Exam</h5>
+                <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+            </div>
+            <div class="modal-body">
+                <div class="alert alert-warning">
+                    <i class="fas fa-exclamation-triangle me-2"></i>
+                    <strong>Preview Mode:</strong> This is just a preview. No actual submission will occur.
+                </div>
+                <p>Are you sure you want to submit your exam?</p>
+                <p><strong>Time Remaining:</strong> <span id="timeRemaining">{{ exam.duration_minutes }}:00</span></p>
+            </div>
+            <div class="modal-footer">
+                <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Continue Exam</button>
+                <button type="button" class="btn btn-success" onclick="submitExam()">Submit Exam</button>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+let currentQuestion = {{ current_question_num }};
+let totalQuestions = {{ total_questions }};
+let examId = {{ exam.id }};
+
+function selectOption(option) {
+    // Clear all selections
+    document.querySelectorAll('input[name="answer"]').forEach(input => {
+        input.checked = false;
+        input.closest('.option-card').classList.remove('selected');
+    });
+    
+    // Select the clicked option
+    document.getElementById('option' + option).checked = true;
+    document.getElementById('option' + option).closest('.option-card').classList.add('selected');
+}
+
+function previousQuestion() {
+    if (currentQuestion > 1) {
+        goToQuestion(currentQuestion - 1);
+    }
+}
+
+function nextQuestion() {
+    if (currentQuestion < totalQuestions) {
+        goToQuestion(currentQuestion + 1);
+    }
+}
+
+function goToQuestion(questionNum) {
+    window.location.href = `?q=${questionNum}`;
+}
+
+function showSubmitModal() {
+    new bootstrap.Modal(document.getElementById('submitModal')).show();
+}
+
+function submitExam() {
+    alert('This is preview mode. In actual exam, this would submit the answers.');
+    window.location.href = "{% url 'core:exams_list' %}";
+}
+
+// Add hover effects to option cards
+document.querySelectorAll('.option-card').forEach(card => {
+    card.addEventListener('mouseenter', function() {
+        this.classList.add('bg-light');
+    });
+    
+    card.addEventListener('mouseleave', function() {
+        if (!this.querySelector('input').checked) {
+            this.classList.remove('bg-light');
+        }
+    });
+});
+
+// Style selected option
+document.querySelectorAll('.option-card').forEach(card => {
+    if (card.querySelector('input').checked) {
+        card.classList.add('selected', 'bg-light');
+    }
+});
+</script>
+
+<style>
+.option-card {
+    cursor: pointer;
+    transition: all 0.2s;
+}
+
+.option-card:hover {
+    background-color: #f8f9fa !important;
+    border-color: #007bff !important;
+}
+
+.option-card.selected {
+    background-color: #e3f2fd !important;
+    border-color: #007bff !important;
+    border-width: 2px !important;
+}
+
+.question-nav-btn {
+    aspect-ratio: 1;
+}
+</style>
+{% endblock %}

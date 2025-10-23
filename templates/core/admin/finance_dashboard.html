@@ -1,0 +1,427 @@
+{% extends 'core/admin/base_admin.html' %}
+
+{% block title %}Finance Dashboard - {{ config.school_name }}{% endblock %}
+
+{% block page_title %}Finance Management{% endblock %}
+{% block page_description %}Manage school fees and student payments{% endblock %}
+
+{% block admin_content %}
+<!-- Statistics Cards -->
+<div class="row mb-4">
+    <div class="col-md-3">
+        <div class="card bg-success text-white">
+            <div class="card-body">
+                <div class="d-flex justify-content-between align-items-center">
+                    <div>
+                        <h5 class="card-title mb-1">Total Expected</h5>
+                        <h2 class="mb-0">{{ config.currency_symbol }}{{ stats.total_expected_revenue|floatformat:2 }}</h2>
+                    </div>
+                    <i class="fas fa-money-bill fa-3x opacity-50"></i>
+                </div>
+            </div>
+        </div>
+    </div>
+    <div class="col-md-3">
+        <div class="card bg-primary text-white">
+            <div class="card-body">
+                <div class="d-flex justify-content-between align-items-center">
+                    <div>
+                        <h5 class="card-title mb-1">Paid Students</h5>
+                        <h2 class="mb-0">{{ stats.paid_students }}</h2>
+                    </div>
+                    <i class="fas fa-check-circle fa-3x opacity-50"></i>
+                </div>
+            </div>
+        </div>
+    </div>
+    <div class="col-md-3">
+        <div class="card bg-warning text-white">
+            <div class="card-body">
+                <div class="d-flex justify-content-between align-items-center">
+                    <div>
+                        <h5 class="card-title mb-1">Unpaid Students</h5>
+                        <h2 class="mb-0">{{ stats.unpaid_students }}</h2>
+                    </div>
+                    <i class="fas fa-exclamation-triangle fa-3x opacity-50"></i>
+                </div>
+            </div>
+        </div>
+    </div>
+    <div class="col-md-3">
+        <div class="card bg-info text-white">
+            <div class="card-body">
+                <div class="d-flex justify-content-between align-items-center">
+                    <div>
+                        <h5 class="card-title mb-1">Collection Rate</h5>
+                        <h2 class="mb-0">{{ stats.collection_rate }}%</h2>
+                    </div>
+                    <i class="fas fa-chart-pie fa-3x opacity-50"></i>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Filters and Bulk Actions -->
+<div class="row mb-4">
+    <div class="col-12">
+        <div class="card">
+            <div class="card-header">
+                <h5 class="mb-0">
+                    <i class="fas fa-filter me-2"></i>
+                    Filters & Bulk Actions
+                </h5>
+            </div>
+            <div class="card-body">
+                <!-- Filters Row -->
+                <div class="row mb-3">
+                    <div class="col-md-2">
+                        <label class="form-label">Session</label>
+                        <select class="form-select" id="sessionFilter">
+                            <option value="">All Sessions</option>
+                            {% for session in sessions %}
+                            <option value="{{ session.id }}" {% if session.id == selected_session.id %}selected{% endif %}>
+                                {{ session.name }}
+                            </option>
+                            {% endfor %}
+                        </select>
+                    </div>
+                    <div class="col-md-2">
+                        <label class="form-label">Term</label>
+                        <select class="form-select" id="termFilter">
+                            <option value="">All Terms</option>
+                            <option value="1st Term" {% if selected_term.name == "1st Term" %}selected{% endif %}>1st Term</option>
+                            <option value="2nd Term" {% if selected_term.name == "2nd Term" %}selected{% endif %}>2nd Term</option>
+                            <option value="3rd Term" {% if selected_term.name == "3rd Term" %}selected{% endif %}>3rd Term</option>
+                        </select>
+                    </div>
+                    <div class="col-md-2">
+                        <label class="form-label">Class</label>
+                        <select class="form-select" id="classFilter">
+                            <option value="">All Classes</option>
+                            {% for class in classes %}
+                            <option value="{{ class.name }}">{{ class.name }}</option>
+                            {% endfor %}
+                        </select>
+                    </div>
+                    <div class="col-md-2">
+                        <label class="form-label">Payment Status</label>
+                        <select class="form-select" id="statusFilter">
+                            <option value="">All Status</option>
+                            <option value="paid">Paid</option>
+                            <option value="unpaid">Unpaid</option>
+                            <option value="partial">Partial</option>
+                        </select>
+                    </div>
+                    <div class="col-md-2">
+                        <label class="form-label">&nbsp;</label>
+                        <button class="btn btn-primary d-block w-100" onclick="applyFilters()">
+                            <i class="fas fa-search me-1"></i>
+                            Apply Filters
+                        </button>
+                    </div>
+                    <div class="col-md-2">
+                        <label class="form-label">&nbsp;</label>
+                        <button class="btn btn-secondary d-block w-100" onclick="clearFilters()">
+                            <i class="fas fa-times me-1"></i>
+                            Clear
+                        </button>
+                    </div>
+                </div>
+
+                <!-- Bulk Actions Row -->
+                <div class="row">
+                    <div class="col-md-6">
+                        <div class="d-flex gap-2 align-items-center">
+                            <button class="btn btn-success" onclick="bulkUpdateStatus('paid')" id="markPaidBtn" disabled>
+                                <i class="fas fa-check me-1"></i>
+                                Mark as Paid
+                            </button>
+                            <button class="btn btn-warning" onclick="bulkUpdateStatus('unpaid')" id="markUnpaidBtn" disabled>
+                                <i class="fas fa-times me-1"></i>
+                                Mark as Unpaid
+                            </button>
+                            <span class="badge bg-info" id="selectedCount">0 Selected</span>
+                        </div>
+                    </div>
+                    <div class="col-md-6 text-end">
+                        <div class="form-check d-inline-block">
+                            <input class="form-check-input" type="checkbox" id="selectAll">
+                            <label class="form-check-label" for="selectAll">
+                                Select All Visible
+                            </label>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Student Payments List -->
+<div class="row">
+    <div class="col-12">
+        <div class="card">
+            <div class="card-header">
+                <div class="d-flex justify-content-between align-items-center">
+                    <h5 class="mb-0">
+                        <i class="fas fa-users me-2"></i>
+                        Student Payment Status
+                        {% if selected_session and selected_term %}
+                        <small class="text-muted">- {{ selected_session.name }} {{ selected_term.name }}</small>
+                        {% endif %}
+                    </h5>
+                    <div class="badge bg-secondary">
+                        {{ students|length }} Students
+                    </div>
+                </div>
+            </div>
+            <div class="card-body p-0">
+                <div class="table-responsive">
+                    <table class="table table-hover mb-0" id="paymentsTable">
+                        <thead class="table-light">
+                            <tr>
+                                <th width="50">
+                                    <input type="checkbox" class="form-check-input" id="selectAllHeader">
+                                </th>
+                                <th>Student</th>
+                                <th>ID</th>
+                                <th>Class</th>
+                                <th>Fee Status</th>
+                                <th>Amount Due</th>
+                                <th>Amount Paid</th>
+                                <th>Balance</th>
+                                <th>Actions</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            {% for student in students %}
+                            <tr data-class="{{ student.current_class.name }}" data-status="{{ student.payment_status }}">
+                                <td>
+                                    <input type="checkbox" class="form-check-input student-checkbox" value="{{ student.id }}">
+                                </td>
+                                <td>
+                                    <div class="d-flex align-items-center">
+                                        <div class="bg-primary rounded-circle d-flex align-items-center justify-content-center me-3" 
+                                             style="width: 40px; height: 40px;">
+                                            <span class="text-white fw-bold">{{ student.name|first }}</span>
+                                        </div>
+                                        <div>
+                                            <h6 class="mb-0">{{ student.name }}</h6>
+                                            <small class="text-muted">{{ student.current_class.name }}</small>
+                                        </div>
+                                    </div>
+                                </td>
+                                <td><code>{{ student.student_id }}</code></td>
+                                <td><span class="badge bg-info">{{ student.current_class.name }}</span></td>
+                                <td>
+                                    {% if student.payment_status == 'paid' %}
+                                    <span class="badge bg-success">Paid</span>
+                                    {% elif student.payment_status == 'partial' %}
+                                    <span class="badge bg-warning">Partial</span>
+                                    {% else %}
+                                    <span class="badge bg-danger">Unpaid</span>
+                                    {% endif %}
+                                </td>
+                                <td>{{ config.currency_symbol }}{{ student.total_fees|floatformat:2 }}</td>
+                                <td>{{ config.currency_symbol }}{{ student.total_paid|floatformat:2 }}</td>
+                                <td>
+                                    {% if student.balance > 0 %}
+                                    <span class="text-danger">{{ config.currency_symbol }}{{ student.balance|floatformat:2 }}</span>
+                                    {% else %}
+                                    <span class="text-success">{{ config.currency_symbol }}0.00</span>
+                                    {% endif %}
+                                </td>
+                                <td>
+                                    <div class="btn-group btn-group-sm">
+                                        <button class="btn btn-outline-primary" onclick="viewPaymentDetails('{{ student.id }}')" 
+                                                title="View Details">
+                                            <i class="fas fa-eye"></i>
+                                        </button>
+                                    </div>
+                                </td>
+                            </tr>
+                            {% empty %}
+                            <tr>
+                                <td colspan="9" class="text-center py-4">
+                                    <i class="fas fa-users fa-3x text-muted mb-3"></i>
+                                    <p class="text-muted mb-0">No students found</p>
+                                </td>
+                            </tr>
+                            {% endfor %}
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Payment Details Modal -->
+<div class="modal fade" id="paymentDetailsModal" tabindex="-1">
+    <div class="modal-dialog modal-lg">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h5 class="modal-title">Payment Details</h5>
+                <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+            </div>
+            <div class="modal-body" id="paymentDetailsContent">
+                <!-- Payment details will be loaded here -->
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+let selectedStudents = [];
+
+document.addEventListener('DOMContentLoaded', function() {
+    // Initialize event listeners
+    document.getElementById('selectAll').addEventListener('change', function() {
+        const checkboxes = document.querySelectorAll('.student-checkbox');
+        checkboxes.forEach(cb => {
+            if (cb.closest('tr').style.display !== 'none') {
+                cb.checked = this.checked;
+            }
+        });
+        updateSelectedStudents();
+    });
+
+    document.getElementById('selectAllHeader').addEventListener('change', function() {
+        document.getElementById('selectAll').checked = this.checked;
+        document.getElementById('selectAll').dispatchEvent(new Event('change'));
+    });
+
+    // Add event listeners to individual checkboxes
+    document.querySelectorAll('.student-checkbox').forEach(cb => {
+        cb.addEventListener('change', updateSelectedStudents);
+    });
+
+    // Apply filters on page load if session/term are selected
+    applyTableFilters();
+});
+
+function updateSelectedStudents() {
+    selectedStudents = Array.from(document.querySelectorAll('.student-checkbox:checked')).map(cb => cb.value);
+    updateSelectedCount();
+    updateBulkActionButtons();
+}
+
+function updateSelectedCount() {
+    document.getElementById('selectedCount').textContent = `${selectedStudents.length} Selected`;
+}
+
+function updateBulkActionButtons() {
+    const hasSelection = selectedStudents.length > 0;
+    document.getElementById('markPaidBtn').disabled = !hasSelection;
+    document.getElementById('markUnpaidBtn').disabled = !hasSelection;
+}
+
+function applyFilters() {
+    const sessionId = document.getElementById('sessionFilter').value;
+    const term = document.getElementById('termFilter').value;
+    
+    // Build URL with filters
+    const params = new URLSearchParams();
+    if (sessionId) params.append('session', sessionId);
+    if (term) params.append('term', term);
+    
+    // Reload page with filters
+    window.location.href = '{% url "core:finance_dashboard" %}?' + params.toString();
+}
+
+function clearFilters() {
+    window.location.href = '{% url "core:finance_dashboard" %}';
+}
+
+function applyTableFilters() {
+    const classFilter = document.getElementById('classFilter').value;
+    const statusFilter = document.getElementById('statusFilter').value;
+
+    const rows = document.querySelectorAll('#paymentsTable tbody tr');
+    let visibleCount = 0;
+
+    rows.forEach(row => {
+        if (row.cells.length === 1) return; // Skip empty row
+
+        const className = row.dataset.class;
+        const status = row.dataset.status;
+
+        let show = true;
+
+        if (classFilter && className !== classFilter) show = false;
+        if (statusFilter && status !== statusFilter) show = false;
+
+        row.style.display = show ? '' : 'none';
+        if (show) visibleCount++;
+    });
+}
+
+// Add event listeners for table filters
+document.getElementById('classFilter').addEventListener('change', applyTableFilters);
+document.getElementById('statusFilter').addEventListener('change', applyTableFilters);
+
+function bulkUpdateStatus(status) {
+    if (selectedStudents.length === 0) {
+        alert('Please select at least one student');
+        return;
+    }
+
+    const sessionId = document.getElementById('sessionFilter').value;
+    const term = document.getElementById('termFilter').value;
+
+    if (!sessionId || !term) {
+        alert('Please select both session and term to update payment status');
+        return;
+    }
+
+    const confirmMessage = `Mark ${selectedStudents.length} student(s) as ${status}?`;
+    
+    if (confirm(confirmMessage)) {
+        fetch('{% url "core:bulk_update_payment_status" %}', {
+            method: 'POST',
+            headers: {
+                'X-CSRFToken': document.querySelector('[name=csrfmiddlewaretoken]').value,
+                'Content-Type': 'application/json',
+            },
+            body: JSON.stringify({
+                student_ids: selectedStudents,
+                status: status,
+                session_id: sessionId,
+                term: term
+            })
+        })
+        .then(response => response.json())
+        .then(data => {
+            if (data.success) {
+                location.reload();
+            } else {
+                alert('Error: ' + data.message);
+            }
+        })
+        .catch(error => {
+            console.error('Error:', error);
+            alert('Error updating payment status');
+        });
+    }
+}
+
+function viewPaymentDetails(studentId) {
+    const sessionId = document.getElementById('sessionFilter').value;
+    const term = document.getElementById('termFilter').value;
+    
+    fetch(`{% url 'core:payment_details' 0 %}`.replace('0', studentId) + `?session=${sessionId}&term=${term}`)
+    .then(response => response.text())
+    .then(html => {
+        document.getElementById('paymentDetailsContent').innerHTML = html;
+        new bootstrap.Modal(document.getElementById('paymentDetailsModal')).show();
+    })
+    .catch(error => {
+        console.error('Error:', error);
+        alert('Error loading payment details');
+    });
+}
+</script>
+{% endblock %}

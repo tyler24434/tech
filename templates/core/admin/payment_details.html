@@ -1,0 +1,137 @@
+<div class="row">
+    <div class="col-12">
+        <div class="d-flex align-items-center mb-3">
+            <div class="bg-primary rounded-circle d-flex align-items-center justify-content-center me-3" 
+                 style="width: 50px; height: 50px;">
+                <span class="text-white fw-bold fs-4">{{ student.name|first }}</span>
+            </div>
+            <div>
+                <h5 class="mb-0">{{ student.name }}</h5>
+                <p class="mb-0 text-muted">
+                    ID: {{ student.student_id }} | Class: {{ student.current_class.name }}
+                    {% if session and term %}
+                    | {{ session.name }} - {{ term.name }}
+                    {% endif %}
+                </p>
+            </div>
+        </div>
+    </div>
+</div>
+
+<div class="row">
+    <div class="col-12">
+        <div class="table-responsive">
+            <table class="table table-striped">
+                <thead>
+                    <tr>
+                        <th>Fee Type</th>
+                        <th>Amount Due</th>
+                        <th>Amount Paid</th>
+                        <th>Balance</th>
+                        <th>Status</th>
+                        <th>Payment Date</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for detail in payment_details %}
+                    <tr>
+                        <td>{{ detail.fee.name }}</td>
+                        <td>{{ config.currency_symbol }}{{ detail.amount_due|floatformat:2 }}</td>
+                        <td>{{ config.currency_symbol }}{{ detail.amount_paid|floatformat:2 }}</td>
+                        <td>
+                            {% if detail.balance > 0 %}
+                            <span class="text-danger">{{ config.currency_symbol }}{{ detail.balance|floatformat:2 }}</span>
+                            {% else %}
+                            <span class="text-success">{{ config.currency_symbol }}0.00</span>
+                            {% endif %}
+                        </td>
+                        <td>
+                            {% if detail.is_paid %}
+                            <span class="badge bg-success">Paid</span>
+                            {% elif detail.amount_paid > 0 %}
+                            <span class="badge bg-warning">Partial</span>
+                            {% else %}
+                            <span class="badge bg-danger">Unpaid</span>
+                            {% endif %}
+                        </td>
+                        <td>
+                            {% if detail.payment_date %}
+                            {{ detail.payment_date|date:"M d, Y" }}
+                            {% else %}
+                            <span class="text-muted">-</span>
+                            {% endif %}
+                        </td>
+                    </tr>
+                    {% empty %}
+                    <tr>
+                        <td colspan="6" class="text-center py-3">
+                            <span class="text-muted">No fee records found</span>
+                        </td>
+                    </tr>
+                    {% endfor %}
+                </tbody>
+<tfoot>
+    <tr class="table-info">
+        <th>Total</th>
+        <th>{{ config.currency_symbol }}{{ total_due|floatformat:2 }}</th>
+        <th>{{ config.currency_symbol }}{{ total_paid|floatformat:2 }}</th>
+        <th>{{ config.currency_symbol }}{{ total_balance|floatformat:2 }}</th>
+        <th colspan="2"></th>
+    </tr>
+</tfoot>
+            </table>
+        </div>
+    </div>
+</div>
+
+{% if session and term %}
+<div class="row mt-3">
+    <div class="col-12">
+        <div class="d-flex gap-2">
+            <button class="btn btn-success" onclick="updateStudentPaymentStatus('{{ student.id }}', 'paid')">
+                <i class="fas fa-check me-1"></i>
+                Mark All as Paid
+            </button>
+            <button class="btn btn-warning" onclick="updateStudentPaymentStatus('{{ student.id }}', 'unpaid')">
+                <i class="fas fa-times me-1"></i>
+                Mark All as Unpaid
+            </button>
+        </div>
+    </div>
+</div>
+
+<script>
+function updateStudentPaymentStatus(studentId, status) {
+    const sessionId = '{{ session.id }}';
+    const term = '{{ term.name }}';
+    
+    if (confirm(`Mark all fees as ${status} for this student?`)) {
+        fetch('{% url "core:bulk_update_payment_status" %}', {
+            method: 'POST',
+            headers: {
+                'X-CSRFToken': document.querySelector('[name=csrfmiddlewaretoken]').value,
+                'Content-Type': 'application/json',
+            },
+            body: JSON.stringify({
+                student_ids: [studentId],
+                status: status,
+                session_id: sessionId,
+                term: term
+            })
+        })
+        .then(response => response.json())
+        .then(data => {
+            if (data.success) {
+                location.reload();
+            } else {
+                alert('Error: ' + data.message);
+            }
+        })
+        .catch(error => {
+            console.error('Error:', error);
+            alert('Error updating payment status');
+        });
+    }
+}
+</script>
+{% endif %}
